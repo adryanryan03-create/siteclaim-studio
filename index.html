@@ -1,0 +1,13 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>SiteClaim Studio — Challenge-Response Website Ownership Proof</title>
+<style>body{font-family:system-ui,sans-serif;max-width:820px;margin:2rem auto;padding:0 1rem;line-height:1.55;color:#111;background:#fafafa}h1{font-size:1.9rem}.card{background:#fff;border:1px solid #ddd;border-radius:12px;padding:1rem 1.25rem;margin:1rem 0}code{background:#eee;padding:.1rem .35rem;border-radius:6px;word-break:break-all}.ok{color:#087f23;font-weight:700}</style></head>
+<body><h1>SiteClaim Studio</h1>
+<p>Bind a wallet to a website with a <b>challenge-response proof</b> — like a DNS TXT check executed by GenLayer validators. The challenge token is derived deterministically from claimant, site URL and claim id, so anyone can recompute it.</p>
+<div class="card"><h2>Live seed claim #0 — <span class="ok">VERIFIED</span></h2>
+<p>Site: <a href="https://adryanryan03-create.github.io/priceguard-studio/">PriceGuard Studio</a> · proof: <a href="https://adryanryan03-create.github.io/priceguard-studio/proof.txt">/proof.txt</a></p>
+<p>Token <code>siteclaim-b6c1e0f2c62b6da2</code> found on the same host (deterministic containment check) and the site credibly presents itself as the claimed organisation (validator consensus). Verified claims expire after 30 days; anyone may reverify, and a missing token flips the claim to REVOKED.</p></div>
+<div class="card"><h2>Contract (StudioNet)</h2>
+<p><code>0x3f9FA1D32809C8e8B7203A3b05A0D7350B00f028</code></p>
+<p><a href="https://explorer-studio.genlayer.com/address/0x3f9FA1D32809C8e8B7203A3b05A0D7350B00f028">Explorer</a> · <a href="https://github.com/adryanryan03-create/siteclaim-genlayer">Source repo</a></p>
+<p>Flow: <code>register_claim</code> (token issued) → publish token on your site → <code>verify_claim</code> (same-host rule enforced in code) → VERIFIED with expiry → <code>reverify</code> any time.</p></div>
+<p>Built on GenLayer Intelligent Contracts by Rhiyand.</p></body></html>
