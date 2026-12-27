@@ -1,53 +1,122 @@
 <!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>SiteClaim Studio — Challenge-Response Website Ownership Proof</title>
-<style>body{font-family:system-ui,sans-serif;max-width:820px;margin:2rem auto;padding:0 1rem;line-height:1.55;color:#111;background:#fafafa}h1{font-size:1.9rem}.card{background:#fff;border:1px solid #ddd;border-radius:12px;padding:1rem 1.25rem;margin:1rem 0}code{background:#eee;padding:.1rem .35rem;border-radius:6px;word-break:break-all}.ok{color:#087f23;font-weight:700}.bad{color:#b3261e;font-weight:700}.warn{color:#b26a00;font-weight:700}.muted{color:#555;font-size:.92rem}input{padding:.45rem .6rem;border:1px solid #bbb;border-radius:8px;font-size:1rem;width:9rem}button{padding:.45rem .9rem;border:0;border-radius:8px;background:#111;color:#fff;font-size:1rem;cursor:pointer}table{border-collapse:collapse}td{padding:.15rem .8rem .15rem 0;vertical-align:top}</style></head>
+<style>
+body{font-family:system-ui,sans-serif;max-width:860px;margin:2rem auto;padding:0 1rem;line-height:1.55;color:#111;background:#fafafa}
+h1{font-size:1.9rem}.card{background:#fff;border:1px solid #ddd;border-radius:12px;padding:1rem 1.25rem;margin:1rem 0}
+code,pre{background:#eee;padding:.1rem .35rem;border-radius:6px;word-break:break-all}pre{padding:.8rem;white-space:pre-wrap}
+.ok{color:#087f23;font-weight:700}.bad{color:#b3261e;font-weight:700}.warn{color:#b26a00;font-weight:700}.muted{color:#555;font-size:.92rem}
+label{display:block;font-weight:600;margin:.7rem 0 .25rem}input{box-sizing:border-box;padding:.55rem .65rem;border:1px solid #bbb;border-radius:8px;font-size:1rem;width:100%}
+input.short{width:9rem}button{padding:.55rem .95rem;border:0;border-radius:8px;background:#111;color:#fff;font-size:1rem;cursor:pointer;margin:.35rem .35rem .35rem 0}
+button.secondary{background:#e8e8e8;color:#111}button:disabled{opacity:.45;cursor:not-allowed}table{border-collapse:collapse}td{padding:.15rem .8rem .15rem 0;vertical-align:top}
+.step{border-left:4px solid #111;padding-left:.8rem;margin:1rem 0}.status{white-space:pre-wrap}
+</style></head>
 <body><h1>SiteClaim Studio</h1>
 <p>Bind a wallet to a website with a <b>challenge-response proof</b> — like a DNS TXT check executed by GenLayer validators. The challenge token is derived deterministically from claimant, site URL and claim id, so anyone can recompute it.</p>
-<p class="muted">Every status on this page is read <b>live from the SiteClaim contract on StudioNet</b> when the page loads — nothing is hardcoded. If a claim expires or is revoked on-chain, this page shows EXPIRED / REVOKED, not VERIFIED.</p>
+<p class="muted">This page now runs the <b>complete workflow in the browser</b>: connect a wallet (or use a free StudioNet demo wallet), register a claim, publish the issued token, verify it, and re-verify later. Every status is read live from contract state — nothing is hardcoded.</p>
+
+<div class="card"><h2>Run the core workflow</h2>
+<div class="step"><h3>1. Choose the claimant wallet</h3>
+<p><button id="connect-wallet">Connect browser wallet</button>
+<button id="demo-wallet" class="secondary">Use free StudioNet demo wallet</button></p>
+<p id="wallet-status" class="muted">No wallet connected yet. StudioNet is a free test network; the app requests 1 test GEN from the Studio faucet for the selected address. The demo wallet key stays in this browser's local storage — never send real funds to it.</p></div>
+
+<div class="step"><h3>2. Register a website claim</h3>
+<label for="site-url">Website URL</label>
+<input id="site-url" value="https://adryanryan03-create.github.io/siteclaim-studio/" autocomplete="url">
+<label for="org-name">Organisation / site name</label>
+<input id="org-name" value="SiteClaim Studio" autocomplete="organization">
+<p><button id="register-btn" disabled>Register claim on StudioNet</button></p>
+<div id="register-result"></div></div>
+
+<div class="step"><h3>3. Publish the token, then verify</h3>
+<p>After registration, publish the exact token on the same host (for example at <code>/proof.txt</code>), enter that proof URL, and verify. The contract rejects proof URLs on a different host before validators render the page.</p>
+<label for="claim-id">Claim id</label>
+<input id="claim-id" class="short" inputmode="numeric" placeholder="0">
+<label for="proof-url">Proof URL containing the token</label>
+<input id="proof-url" value="https://adryanryan03-create.github.io/siteclaim-studio/proof.txt" autocomplete="url">
+<p><button id="verify-btn" disabled>Verify published token</button>
+<button id="reverify-btn" class="secondary" disabled>Re-verify existing claim</button></p>
+<div id="verify-result"></div></div>
+<p id="workflow-status" class="status muted" aria-live="polite"></p>
+</div>
 
 <div class="card"><h2>Live seed claim #0 — <span id="seed-status">reading contract state…</span></h2>
 <div id="seed-body"><p class="muted">Calling <code>get_claim("0")</code> on <code>0x3f9FA1D32809C8e8B7203A3b05A0D7350B00f028</code>…</p></div></div>
 
 <div class="card"><h2>Check any claim</h2>
 <p>Look up a claim id against live contract state. Unknown ids return NOT FOUND — try <code>999</code>.</p>
-<p><input id="lookup-id" value="0" aria-label="Claim id"> <button id="lookup-btn">Read from contract</button></p>
+<p><input id="lookup-id" class="short" value="0" aria-label="Claim id"> <button id="lookup-btn">Read from contract</button></p>
 <div id="lookup-body"></div></div>
 
 <div class="card"><h2>All claims on-chain</h2>
-<div id="list-body"><p class="muted">Calling <code>list_claims("0","10")</code>…</p></div></div>
+<div id="list-body"><p class="muted">Calling <code>list_claims("0","50")</code>…</p></div></div>
 
 <div class="card"><h2>Contract (StudioNet)</h2>
 <p><code>0x3f9FA1D32809C8e8B7203A3b05A0D7350B00f028</code></p>
-<p><a href="https://explorer-studio.genlayer.com/address/0x3f9FA1D32809C8e8B7203A3b05A0D7350B00f028">Explorer</a> · <a href="https://github.com/adryanryan03-create/siteclaim-genlayer">Source repo</a></p>
+<p><a href="https://explorer-studio.genlayer.com/address/0x3f9FA1D32809C8e8B7203A3b05A0D7350B00f028">Explorer</a> · <a href="https://github.com/adryanryan03-create/siteclaim-genlayer">Contract source</a> · <a href="https://github.com/adryanryan03-create/siteclaim-studio">App source</a></p>
 <p>Flow: <code>register_claim</code> (token issued) → publish token on your site → <code>verify_claim</code> (same-host rule enforced in code) → VERIFIED with 30-day expiry → <code>reverify_claim</code> any time; a missing token flips the claim to REVOKED, and the contract itself reports EXPIRED once <code>expires_at</code> passes.</p></div>
 <p>Built on GenLayer Intelligent Contracts by Rhiyand.</p>
 
 <script type="module">
-let createClient, studionet;
+let createClient, createAccount, generatePrivateKey, studionet;
 try {
-  ({ createClient } = await import("https://esm.sh/genlayer-js@2.0.0"));
+  ({ createClient, createAccount, generatePrivateKey } = await import("https://esm.sh/genlayer-js@2.0.0"));
   ({ studionet } = await import("https://esm.sh/genlayer-js@2.0.0/chains"));
 } catch {
-  ({ createClient } = await import("https://cdn.jsdelivr.net/npm/genlayer-js@2.0.0/+esm"));
+  ({ createClient, createAccount, generatePrivateKey } = await import("https://cdn.jsdelivr.net/npm/genlayer-js@2.0.0/+esm"));
   ({ studionet } = await import("https://cdn.jsdelivr.net/npm/genlayer-js@2.0.0/chains/+esm"));
 }
 
 const CONTRACT = "0x3f9FA1D32809C8e8B7203A3b05A0D7350B00f028";
-const client = createClient({ chain: studionet });
+const RPC = "https://studio.genlayer.com/api";
+const FEES = {
+  distribution: {
+    leaderTimeunitsAllocation: "100",
+    validatorTimeunitsAllocation: "200",
+    appealRounds: "0",
+    executionBudgetPerRound: "25000000000000000",
+    executionConsumed: "0",
+    totalMessageFees: "0",
+    rotations: ["3"],
+    maxPriceGenPerTimeUnit: "2",
+    storageFeeMaxGasPrice: "300000000",
+    receiptFeeMaxGasPrice: "300000000"
+  },
+  feeValue: "100000000000010352"
+};
+const readClient = createClient({ chain: studionet });
+let writeClient = null;
+let claimant = "";
+let busy = false;
+
+const $ = (id) => document.getElementById(id);
 const esc = (s) => String(s ?? "").replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
-const read = (fn, args = []) => client.readContract({ address: CONTRACT, functionName: fn, args });
+const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+const read = (fn, args = []) => readClient.readContract({ address: CONTRACT, functionName: fn, args });
 const fmtTs = (sec) => { const n = Number(sec); return n > 0 ? new Date(n * 1000).toISOString().replace("T", " ").slice(0, 19) + " UTC" : "—"; };
 const statusHtml = (s) => s === "VERIFIED" ? '<span class="ok">VERIFIED</span>'
   : s === "EXPIRED" ? '<span class="warn">EXPIRED</span>'
   : '<span class="bad">' + esc(s) + '</span>';
+const safeUrl = (s) => {
+  try { const u = new URL(String(s)); return ["http:", "https:"].includes(u.protocol) ? u.href : "#"; }
+  catch { return "#"; }
+};
+const hostOf = (s) => new URL(s).hostname.toLowerCase().replace(/^www\./, "");
+const setWorkflow = (msg) => { $("workflow-status").textContent = msg; };
+const setBusy = (v) => {
+  busy = v;
+  for (const id of ["connect-wallet", "demo-wallet", "register-btn", "verify-btn", "reverify-btn"]) {
+    $(id).disabled = v || (["register-btn", "verify-btn", "reverify-btn"].includes(id) && !writeClient);
+  }
+};
 
 function claimTable(c, readAt) {
   return `<table>
     <tr><td>Status (contract state)</td><td>${statusHtml(c.status)}</td></tr>
     <tr><td>Claim id</td><td><code>${esc(c.claim_id)}</code></td></tr>
     <tr><td>Organisation</td><td>${esc(c.org_name)}</td></tr>
-    <tr><td>Site</td><td><a href="${esc(c.site_url)}">${esc(c.site_url)}</a></td></tr>
-    <tr><td>Proof</td><td><a href="${esc(c.proof_url)}">${esc(c.proof_url)}</a></td></tr>
+    <tr><td>Site</td><td><a href="${esc(safeUrl(c.site_url))}">${esc(c.site_url)}</a></td></tr>
+    <tr><td>Proof</td><td>${c.proof_url ? `<a href="${esc(safeUrl(c.proof_url))}">${esc(c.proof_url)}</a>` : "—"}</td></tr>
     <tr><td>Token</td><td><code>${esc(c.token)}</code></td></tr>
     <tr><td>Claimant</td><td><code>${esc(c.claimant)}</code></td></tr>
     <tr><td>Verified at</td><td>${fmtTs(c.verified_at)}</td></tr>
@@ -57,9 +126,166 @@ function claimTable(c, readAt) {
     <p class="muted">Read live via <code>get_claim("${esc(c.claim_id)}")</code> at ${readAt}. The contract computes EXPIRED itself once expiry passes, and REVOKED is stored on-chain when re-verification finds the token gone — this page only renders what the contract returns.</p>`;
 }
 
+async function fundStudio(address) {
+  const r = await fetch(RPC, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ jsonrpc: "2.0", id: Date.now(), method: "sim_fundAccount", params: [address, "1000000000000000000"] })
+  });
+  const data = await r.json();
+  if (data.error) throw new Error(data.error.message || JSON.stringify(data.error));
+}
+
+async function activateWallet(client, address, label) {
+  writeClient = client;
+  claimant = address;
+  $("wallet-status").innerHTML = `${esc(label)} connected: <code>${esc(address)}</code>. Requesting free StudioNet test GEN…`;
+  await fundStudio(address);
+  $("wallet-status").innerHTML = `${esc(label)} connected: <code>${esc(address)}</code>. Studio faucet requested; you can register a claim now.`;
+  setBusy(false);
+}
+
+async function connectBrowserWallet() {
+  if (!window.ethereum) throw new Error("No browser wallet found. Install MetaMask or use the free StudioNet demo wallet.");
+  const accounts = await window.ethereum.request({ method: "eth_requestAccounts" });
+  if (!accounts?.[0]) throw new Error("Wallet returned no account.");
+  const chainIdHex = "0x" + Number(studionet.id).toString(16);
+  try {
+    await window.ethereum.request({ method: "wallet_switchEthereumChain", params: [{ chainId: chainIdHex }] });
+  } catch (e) {
+    if (e?.code !== 4902) throw e;
+    await window.ethereum.request({
+      method: "wallet_addEthereumChain",
+      params: [{
+        chainId: chainIdHex,
+        chainName: studionet.name,
+        rpcUrls: studionet.rpcUrls.default.http,
+        nativeCurrency: studionet.nativeCurrency,
+        blockExplorerUrls: [studionet.blockExplorers.default.url]
+      }]
+    });
+  }
+  const client = createClient({ chain: studionet, account: accounts[0], provider: window.ethereum });
+  await activateWallet(client, accounts[0], "Browser wallet");
+}
+
+async function useDemoWallet() {
+  let key = localStorage.getItem("siteclaim-demo-key");
+  if (!key) {
+    key = generatePrivateKey();
+    localStorage.setItem("siteclaim-demo-key", key);
+  }
+  const account = createAccount(key);
+  const client = createClient({ chain: studionet, account });
+  await activateWallet(client, account.address, "StudioNet demo wallet");
+}
+
+async function sendWrite(functionName, args, label) {
+  if (!writeClient) throw new Error("Connect a wallet first.");
+  setWorkflow(`${label}: waiting for wallet confirmation…`);
+  const hash = await writeClient.writeContract({ address: CONTRACT, functionName, args, fees: FEES, value: 0n });
+  setWorkflow(`${label}: transaction submitted.\nTx: ${hash}\nWaiting for validators and contract state…`);
+  return hash;
+}
+
+async function pollUntil(check, label, timeoutMs = 900000) {
+  const started = Date.now();
+  let lastError = "";
+  while (Date.now() - started < timeoutMs) {
+    try {
+      const value = await check();
+      if (value) return value;
+    } catch (e) { lastError = String(e?.message || e); }
+    const elapsed = Math.round((Date.now() - started) / 1000);
+    setWorkflow(`${label}: still processing on StudioNet (${elapsed}s elapsed). Keep this tab open; state is read directly from the contract.`);
+    await sleep(5000);
+  }
+  throw new Error(`${label} did not appear in contract state within 15 minutes.${lastError ? " Last read error: " + lastError : ""}`);
+}
+
+async function registerClaim() {
+  const siteUrl = $("site-url").value.trim();
+  const orgName = $("org-name").value.trim();
+  const parsed = new URL(siteUrl);
+  if (!["http:", "https:"].includes(parsed.protocol)) throw new Error("Website URL must start with http:// or https://");
+  if (orgName.length < 2 || orgName.length > 120) throw new Error("Organisation name must be 2–120 characters.");
+  const before = Number(await read("get_claim_count"));
+  const hash = await sendWrite("register_claim", [siteUrl, orgName], "Register claim");
+  const claim = await pollUntil(async () => {
+    const count = Number(await read("get_claim_count"));
+    for (let id = count - 1; id >= before; id--) {
+      const c = await read("get_claim", [String(id)]);
+      if (String(c.claimant).toLowerCase() === claimant.toLowerCase() && c.site_url === siteUrl && c.org_name === orgName) return c;
+    }
+    return null;
+  }, "Register claim");
+  localStorage.setItem("siteclaim-active-claim", String(claim.claim_id));
+  $("claim-id").value = String(claim.claim_id);
+  $("lookup-id").value = String(claim.claim_id);
+  try { $("proof-url").value = new URL("proof.txt", siteUrl.endsWith("/") ? siteUrl : siteUrl + "/").href; } catch {}
+  $("register-result").innerHTML = `<p class="ok">Claim #${esc(claim.claim_id)} registered.</p>
+    <p>Publish this exact token on <code>${esc(hostOf(siteUrl))}</code>:</p>
+    <pre id="issued-token">${esc(claim.token)}</pre>
+    <p><button id="copy-token" class="secondary" type="button">Copy token</button></p>
+    <p class="muted">Suggested file content for <code>proof.txt</code>:</p>
+    <pre>SiteClaim proof for ${esc(orgName)}\n${esc(claim.token)}</pre>
+    <p class="muted">Registration tx: <code>${esc(hash)}</code></p>` +
+    claimTable(claim, new Date().toISOString().replace("T", " ").slice(0, 19) + " UTC");
+  $("copy-token").addEventListener("click", async () => {
+    await navigator.clipboard.writeText(claim.token);
+    setWorkflow("Token copied. Publish it on the claimed host, then run Verify.");
+  });
+  setWorkflow(`Claim #${claim.claim_id} is ISSUED. Publish the token on the same host, then verify below.`);
+  await loadList();
+}
+
+async function verifyClaim(reverify = false) {
+  const id = $("claim-id").value.trim();
+  if (!/^\d+$/.test(id)) throw new Error("Enter a numeric claim id.");
+  const before = await read("get_claim", [id]);
+  const beforeChecks = Number(before.check_count);
+  let hash;
+  if (reverify) {
+    if (before.status !== "VERIFIED") throw new Error(`Only a VERIFIED claim can be re-verified; claim #${id} is ${before.status}.`);
+    hash = await sendWrite("reverify_claim", [id], "Re-verify claim");
+  } else {
+    if (!["ISSUED", "FAILED"].includes(before.status)) throw new Error(`Claim #${id} is ${before.status}; only ISSUED or FAILED claims can be verified.`);
+    const proofUrl = $("proof-url").value.trim();
+    const parsed = new URL(proofUrl);
+    if (!["http:", "https:"].includes(parsed.protocol)) throw new Error("Proof URL must start with http:// or https://");
+    if (hostOf(proofUrl) !== hostOf(before.site_url)) throw new Error("Proof URL must be on the same host as the claimed site.");
+    hash = await sendWrite("verify_claim", [id, proofUrl], "Verify claim");
+  }
+  const claim = await pollUntil(async () => {
+    const c = await read("get_claim", [id]);
+    return Number(c.check_count) > beforeChecks ? c : null;
+  }, reverify ? "Re-verify claim" : "Verify claim");
+  const checks = await read("get_claim_checks", [id]).catch(() => null);
+  const latest = checks?.entries?.[checks.entries.length - 1];
+  $("verify-result").innerHTML = `<p>Claim #${esc(id)} result: ${statusHtml(claim.status)}</p>` +
+    (latest ? `<p class="muted">Latest consensus check: token found <b>${esc(latest.token_found)}</b>, identity match <b>${esc(latest.identity_match)}</b>, result <b>${esc(latest.result)}</b>. ${esc(latest.finding)}</p>` : "") +
+    `<p class="muted">Transaction: <code>${esc(hash)}</code></p>` +
+    claimTable(claim, new Date().toISOString().replace("T", " ").slice(0, 19) + " UTC");
+  setWorkflow(claim.status === "VERIFIED"
+    ? `Core workflow complete: claim #${id} is VERIFIED on-chain until ${fmtTs(claim.expires_at)}.`
+    : `Check recorded: claim #${id} is ${claim.status}. Fix the published token/proof page and verify again if the contract state allows it.`);
+  await Promise.all([loadSeed(), loadList()]);
+}
+
+async function guarded(fn) {
+  if (busy) return;
+  setBusy(true);
+  try { await fn(); }
+  catch (e) {
+    const msg = String(e?.message || e);
+    setWorkflow("Failed: " + msg);
+    $("verify-result").innerHTML = `<p class="bad">${esc(msg)}</p>`;
+  } finally { setBusy(false); }
+}
+
 async function loadSeed() {
-  const statusEl = document.getElementById("seed-status");
-  const bodyEl = document.getElementById("seed-body");
+  const statusEl = $("seed-status");
+  const bodyEl = $("seed-body");
   try {
     const c = await read("get_claim", ["0"]);
     statusEl.innerHTML = statusHtml(c.status);
@@ -71,9 +297,9 @@ async function loadSeed() {
 }
 
 async function loadList() {
-  const el = document.getElementById("list-body");
+  const el = $("list-body");
   try {
-    const r = await read("list_claims", ["0", "10"]);
+    const r = await read("list_claims", ["0", "50"]);
     const rows = (r.entries || []).map((e) =>
       `<tr><td><code>${esc(e.claim_id)}</code></td><td>${esc(e.org_name)}</td><td>${statusHtml(e.status)}</td><td>expires ${fmtTs(e.expires_at)}</td></tr>`).join("");
     el.innerHTML = `<p>${esc(r.total)} claim(s) on-chain, read live via <code>list_claims</code>:</p><table>${rows}</table>`;
@@ -83,8 +309,8 @@ async function loadList() {
 }
 
 async function lookup() {
-  const id = document.getElementById("lookup-id").value.trim();
-  const el = document.getElementById("lookup-body");
+  const id = $("lookup-id").value.trim();
+  const el = $("lookup-body");
   el.innerHTML = `<p class="muted">Calling <code>get_claim("${esc(id)}")</code>…</p>`;
   try {
     const c = await read("get_claim", [id]);
@@ -94,7 +320,14 @@ async function lookup() {
   }
 }
 
-document.getElementById("lookup-btn").addEventListener("click", lookup);
+$("connect-wallet").addEventListener("click", () => guarded(connectBrowserWallet));
+$("demo-wallet").addEventListener("click", () => guarded(useDemoWallet));
+$("register-btn").addEventListener("click", () => guarded(registerClaim));
+$("verify-btn").addEventListener("click", () => guarded(() => verifyClaim(false)));
+$("reverify-btn").addEventListener("click", () => guarded(() => verifyClaim(true)));
+$("lookup-btn").addEventListener("click", lookup);
+const savedClaim = localStorage.getItem("siteclaim-active-claim");
+if (savedClaim) { $("claim-id").value = savedClaim; $("lookup-id").value = savedClaim; }
 loadSeed();
 loadList();
 </script>
